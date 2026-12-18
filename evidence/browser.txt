@@ -1,0 +1,12 @@
+127.0.0.1 - - [19/Dec/2026 01:12:36] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 01:12:36] "GET /api/search?q=wireless+headphones&k=10 HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 01:12:36] "GET /api/search?q=lantern&k=10 HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 01:12:36] "GET /api/search?q=charger&k=10 HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 01:12:37] "GET /api/search?q=nomatches1234&k=10 HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 01:12:37] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 01:12:37] "GET /api/search?q=wireless+headphones&k=10 HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 01:12:37] "GET /api/search?q=lantern&k=10 HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 01:12:37] "GET /api/search?q=charger&k=10 HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 01:12:37] "GET /api/search?q=nomatches1234&k=10 HTTP/1.1" 200 -
+PASS 1365×860: search, atomic generation swap without restart, no-match state, no horizontal overflow.
+PASS 390×840: search, atomic generation swap without restart, no-match state, no horizontal overflow.

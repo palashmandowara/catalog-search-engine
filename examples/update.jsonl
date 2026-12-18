@@ -1,0 +1,2 @@
+{"op":"delete","id":"p-04"}
+{"op":"upsert","product":{"id":"p-05","title":"Amber Travel Lantern","category":"outdoors","description":"Compact rechargeable camping light."}}

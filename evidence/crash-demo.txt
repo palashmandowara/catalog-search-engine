@@ -1,0 +1,4 @@
+Initial snapshot 6772a1df: Old lantern
+Writer exited at pointer-staged: reopened 6772a1df -> Old lantern
+Writer exited at published: reopened ab9eea1c -> New charger
+PASS: no partially published update survived; committed update did.

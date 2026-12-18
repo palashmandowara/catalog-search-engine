@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.catalog-index/
+.venv/
+.ruff_cache/
+
+.demo-catalog/

@@ -1,0 +1,31 @@
+test_agrees_with_pretokenized_full_scan (test_engine.SearchTests.test_agrees_with_pretokenized_full_scan) ... ok
+test_empty_query_empty_catalog_and_no_matches (test_engine.SearchTests.test_empty_query_empty_catalog_and_no_matches) ... ok
+test_hand_calculated_score (test_engine.SearchTests.test_hand_calculated_score) ... ok
+test_reject_invalid_products_and_duplicates (test_engine.SearchTests.test_reject_invalid_products_and_duplicates) ... ok
+test_stable_ties_and_top_k (test_engine.SearchTests.test_stable_ties_and_top_k) ... ok
+test_term_and_limit_bounds (test_engine.SearchTests.test_term_and_limit_bounds) ... ok
+test_unicode_casefold_and_repeated_query_term (test_engine.SearchTests.test_unicode_casefold_and_repeated_query_term) ... ok
+test_invalid_parameter_and_no_static_leak (test_http.HttpTests.test_invalid_parameter_and_no_static_leak) ... 127.0.0.1 - - [19/Dec/2026 01:13:01] "GET /api/search?k=99&q=lamp HTTP/1.1" 400 -
+127.0.0.1 - - [19/Dec/2026 01:13:01] "GET /CURRENT HTTP/1.1" 404 -
+ok
+test_no_snapshot_and_home_shell (test_http.HttpTests.test_no_snapshot_and_home_shell) ... 127.0.0.1 - - [19/Dec/2026 01:13:01] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 01:13:01] "GET /healthz HTTP/1.1" 503 -
+ok
+test_reloaded_generation_without_server_restart (test_http.HttpTests.test_reloaded_generation_without_server_restart) ... 127.0.0.1 - - [19/Dec/2026 01:13:02] "GET /api/search?q=lamp HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 01:13:02] "GET /api/search?q=lamp HTTP/1.1" 200 -
+ok
+test_abrupt_process_exit_after_commit_keeps_new_snapshot (test_storage.StorageTests.test_abrupt_process_exit_after_commit_keeps_new_snapshot) ... ok
+test_abrupt_process_exit_before_atomic_pointer_rename (test_storage.StorageTests.test_abrupt_process_exit_before_atomic_pointer_rename) ... ok
+test_both_snapshots_invalid_fails_closed (test_storage.StorageTests.test_both_snapshots_invalid_fails_closed) ... ok
+test_checksum_fallback_is_visible_and_prevents_updates (test_storage.StorageTests.test_checksum_fallback_is_visible_and_prevents_updates) ... ok
+test_invalid_patch_does_not_change_pointer (test_storage.StorageTests.test_invalid_patch_does_not_change_pointer) ... ok
+test_invalid_rebuild_does_not_change_pointer (test_storage.StorageTests.test_invalid_rebuild_does_not_change_pointer) ... ok
+test_malformed_pointer_fails_closed (test_storage.StorageTests.test_malformed_pointer_fails_closed) ... ok
+test_reader_sees_old_during_staging_then_new_after_commit (test_storage.StorageTests.test_reader_sees_old_during_staging_then_new_after_commit) ... ok
+test_restart_loads_persisted_index_without_reindexing (test_storage.StorageTests.test_restart_loads_persisted_index_without_reindexing) ... ok
+test_updates_and_deletes_publish_once (test_storage.StorageTests.test_updates_and_deletes_publish_once) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 1.857s
+
+OK
