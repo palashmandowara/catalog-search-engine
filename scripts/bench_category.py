@@ -7,11 +7,12 @@ from time import perf_counter_ns
 
 from catalog_search.bench import stats
 from catalog_search.catalog import CATEGORIES, FEATURES, synthetic
-from catalog_search.engine import Index, Scan
+from catalog_search.engine import Index
+from catalog_search.reference import Scan
 
 SIZE = 50_000
 rows = list(synthetic(SIZE))
-index, scan = Index.build(rows), Scan(rows)
+index, scan = Index.build(rows), Scan(p.row() for p in rows)
 cases = [(category, feature) for category in CATEGORIES for feature in FEATURES]
 indexed, linear, all_visits, filtered_visits = [], [], [], []
 comparisons = 0

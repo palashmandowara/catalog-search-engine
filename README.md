@@ -39,7 +39,7 @@ Use the query command with --category audio and --explain, or the suggest comman
 
 The category lookup costs extra memory and rebuild time because it holds a second set of references to postings. It does not change the on-disk format. Queries still read a single immutable generation.
 
-A separate 50,000-product Windows experiment used 64 seeded category/term cases repeated three times. **All 192 ranked results matched the pretokenized full scan.** The median number of postings visited fell from **18,716.5** unfiltered to **2,345.5** when scoped to a single category. Filtered index p95 was **2.31 ms** versus **13.42 ms** for the scan on that local run. Run python -m scripts.bench_category to reproduce. Raw results are in evidence/category-benchmark.json. No production latency or throughput is claimed.
+A separate 50,000-product Windows experiment used 64 seeded category/term cases repeated three times. **All 192 ranked results matched the pretokenized full scan.** The median number of postings visited fell from **18,716.5** unfiltered to **2,345.5** when scoped to a single category. Filtered index p95 was **2.56 ms** versus **14.10 ms** for the scan on that local run. Run python -m scripts.bench_category to reproduce. Raw results are in evidence/category-benchmark.json. No production latency or throughput is claimed.
 
 ## Prove the failure behavior
 
@@ -49,7 +49,9 @@ python -m unittest discover -s tests -v
 python -m catalog_search.bench --out evidence/benchmark.json
 ```
 
-The crash demo is disposable: a child process abruptly exits after the next pointer is flushed but before its rename. A fresh reader still gets the old result. The child then exits after publishing, and another fresh reader gets the new result. The regression suite also covers valid and invalid batches, deterministic ties, Unicode, concurrent reader/writer visibility, overlapping writers, checksum corruption, and an unusable store.
+The crash demo uses a disposable index. A writer child announces a barrier over stdout, then blocks on a pipe. The parent forcibly terminates it at (1) a half-written snapshot, (2) a fully written replacement pointer staged before its atomic rename, and (3) after publication. Separate CLI subprocesses reopen the index from disk. The first two see the complete old generation; the third sees the complete new one. Each trial verifies a subsequent update, including lock release. This tests process loss, not unplugging a disk or losing power.
+
+An independently implemented full-scan oracle tokenizes raw product fields and computes BM25 without importing the index or its ranking functions. Ordered IDs and scores are compared on 1,104 seeded cases across catalogs before and after inserts, edits, and deletions. Tests cover ties, repeated terms, empty and unknown queries, multiple K values and case-insensitive category filters; failing cases identify the seed, generation and query.
 
 Optional browser checks: install Playwright in a virtual environment, run `python -m playwright install chromium`, and then `python -m scripts.browser_smoke`. Alternatively set `CHROMIUM` to an existing compatible executable.
 
@@ -62,19 +64,19 @@ Optional browser checks: install Playwright in a virtual environment, run `pytho
 
 ## Verification results
 
-The original 20 tests passed on Linux. The upgraded 28-test suite passed on Windows, including category and generation checks. Playwright/Chromium passed the same visible search, update, and new-result flow at desktop (1365×860) and mobile (390×840) widths without restarting the server. See the evidence directory for test output, the crash rehearsal, and the benchmark report. The test browser is optional; Python alone runs the application.
+The 30-test suite includes persistent index and raw-catalog comparisons, ranked search, HTTP, checksum fallback, concurrent readers and a competing writer, and the real parent-kill experiment. Chrome acceptance covered category filtering, autocomplete and explanations at desktop and mobile widths. See the evidence directory and GitHub Actions for the verification scope.
 
 ## Measured evidence
 
-`evidence/benchmark.json` records a Linux/Python 3.12 run at 1k, 10k, and 50k synthetic products. Across **810 query executions**, indexed top-10 IDs, order, and rounded scores matched a pretokenized full scan using the same ranking rule. At 50k:
+**Windows / Python 3.14.7**, 1k, 10k and 50k synthetic products (seed 37). There were 90 query cases per size, repeated three times, with top K=10. All 810 ranked comparisons matched the independent scan. At 50k:
 
-| Query family | Index p95 | Full-scan p95 | Samples |
+| Query family | Index median / p95 | Scan median / p95 | Samples per method |
 | --- | ---: | ---: | ---: |
-| Exact model | 0.09 ms | 32.24 ms | 90 per method |
-| Broad two-term | 47.33 ms | 105.10 ms | 90 per method |
-| No match | 0.05 ms | 35.41 ms | 90 per method |
+| Exact model | 0.034 / 0.041 ms | 13.21 / 15.46 ms | 90 |
+| Broad two-term | 11.20 / 14.27 ms | 25.07 / 28.18 ms | 90 |
+| No match | 0.025 / 0.035 ms | 12.95 / 16.26 ms | 90 |
 
-The 50k snapshot was about **21.3 MB**, took **1.49 s** to publish, and **0.92 s** to reopen. These are one local single-process experiment, not HTTP latencies, relevance judgments, RPS, or production claims. The benchmark alternates indexed/scan timing order after warmup and uses a full-scan baseline that does not redo tokenization per query. Exact model matches are deliberately selective; the broad queries are the more conservative comparison.
+The 50k snapshot was **21,302,472 bytes**, published in **1.05 s**, and reopened in **0.62 s**. The full scan won one of the 90 broad-query trials at 1k; per-family win counts are in evidence/benchmark.json. Timing follows an untimed warmup, alternates execution order, uses perf_counter_ns and reports nearest-rank p95. The baseline pretokenizes once; neither query timing includes disk I/O or HTTP. These are synthetic, single-process measurements, not production throughput or relevance claims.
 
 ## What to explain
 

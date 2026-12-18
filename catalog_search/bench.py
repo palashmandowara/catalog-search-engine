@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
 from .catalog import CATEGORIES, FEATURES, synthetic
-from .engine import Scan
+from .reference import Scan
 from .storage import Store
 
 
@@ -42,7 +42,7 @@ def workload(size):
 
 def run(size, repeats):
     rows = list(synthetic(size))
-    scan = Scan(rows)
+    scan = Scan(p.row() for p in rows)
     with TemporaryDirectory() as d:
         store = Store(d)
         start = perf_counter_ns()
@@ -58,6 +58,7 @@ def run(size, repeats):
             index.search(query)
             scan.search(query)
         matches = 0
+        scan_faster = defaultdict(int)
         for rep in range(repeats):
             # Alternate order to reduce systematic first/second-run effects.
             for i, (family, query) in enumerate(tasks):
@@ -77,18 +78,22 @@ def run(size, repeats):
                     t_full = milliseconds(start)
                 assert [(r["id"], r["score"]) for r in result["hits"]] == full, query
                 matches += 1
+                scan_faster[family] += int(t_full < t_index)
                 indexed[family].append(t_index)
                 baseline[family].append(t_full)
                 examined[family].append(result["postings_visited"])
         return {
             "documents": size,
             "identical_top10_results": matches,
+            "distinct_query_cases": len(set(tasks)),
+            "warmup_cases_per_method": len(tasks),
             "snapshot_bytes": snap.ref["bytes"],
             "publish_ms": round(publish, 3),
             "reopen_ms": round(reopen, 3),
             "queries": {
                 f: {
                     "index": stats(indexed[f]),
+                    "scan_faster_trials": scan_faster[f],
                     "scan": stats(baseline[f]),
                     "scan_documents_per_query": size,
                     "index_postings_p50": median(examined[f]),
@@ -127,11 +132,13 @@ def main():
         "experiment": "In-memory BM25 with pretokenized, full-document scan versus inverted postings; top K=10",
         "synthetic_seed": 37,
         "repeats": args.repeats,
+        "k": 10,
+        "timing": "perf_counter_ns; warmup both methods, alternate execution order; p95 nearest-rank; no HTTP or disk in query timings",
         "runs": [run(size, args.repeats) for size in args.sizes],
     }
     text = json.dumps(result, indent=2) + "\n"
     if args.out:
-        args.out.write_text(text, encoding="utf-8")
+        args.out.write_text(text, encoding="utf-8", newline=chr(10))
     print(text, end="")
 
 

@@ -9,13 +9,13 @@
   "scoped_postings_p50": 2345.5,
   "scoped_index": {
     "n": 192,
-    "p50_ms": 1.82105,
-    "p95_ms": 2.3072
+    "p50_ms": 1.863,
+    "p95_ms": 2.5569
   },
   "pretokenized_full_catalog_scan": {
     "n": 192,
-    "p50_ms": 11.6106,
-    "p95_ms": 13.4155
+    "p50_ms": 11.7065,
+    "p95_ms": 14.0957
   },
   "scope": "In-process timings; seeded synthetic products, 64 cases repeated three times, top 10."
 }

@@ -36,11 +36,18 @@ def fsync_directory(path):
             os.close(fd)
 
 
-def atomic_file(path, data, before_replace=lambda: None):
+def atomic_file(path, data, before_replace=lambda: None, after_partial=None):
     tmp = path.parent / (".stage-" + uuid.uuid4().hex)
     try:
         with tmp.open("xb") as f:
-            f.write(data)
+            if after_partial is None:
+                f.write(data)
+            else:
+                split = len(data) // 2
+                f.write(memoryview(data)[:split])
+                f.flush()
+                after_partial()
+                f.write(memoryview(data)[split:])
             f.flush()
             os.fsync(f.fileno())
         before_replace()
@@ -133,7 +140,7 @@ class Store:
                 continue
         raise StoreError("No intact published snapshot exists.")
 
-    def transact(self, mutate, *, create=False, allow_rebuild=False, failpoint=lambda stage: None):
+    def transact(self, mutate, *, create=False, allow_rebuild=False, failpoint=None):
         self.root.mkdir(parents=True, exist_ok=True)
         with writer_guard(self.root):
             try:
@@ -152,12 +159,22 @@ class Store:
                 raise StoreError("Snapshot is above the storage limit.")
             ident = uuid.uuid4().hex
             ref = {"id": ident, "sha256": sha256(data).hexdigest(), "bytes": len(data)}
-            atomic_file(self.root / f"index-{ident}.json", data)
-            failpoint("snapshot-durable")
+            atomic_file(
+                self.root / f"index-{ident}.json",
+                data,
+                after_partial=(lambda: failpoint("snapshot-partial")) if failpoint else None,
+            )
+            if failpoint:
+                failpoint("snapshot-durable")
             # This rename is the commit point. Readers see old CURRENT or new CURRENT, never a partial body.
             pointer = {"schema": 1, "active": ref, "previous": previous.ref if previous else None}
-            atomic_file(self.pointer, json_bytes(pointer), lambda: failpoint("pointer-staged"))
-            failpoint("published")
+            atomic_file(
+                self.pointer,
+                json_bytes(pointer),
+                lambda: failpoint("pointer-staged") if failpoint else None,
+            )
+            if failpoint:
+                failpoint("published")
             return Loaded(ref, next_index, False)
 
     def build(self, products, **kwargs):

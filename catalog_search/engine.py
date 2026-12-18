@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from heapq import nsmallest
 from math import log1p
 
+from .reference import Scan as Scan
+
 DOC_MAX = 200_000
 QUERY_MAX = 256
 TOKEN_LIMIT = 16
@@ -189,33 +191,3 @@ class Index:
         if not isinstance(postings, dict):
             raise ValueError("Invalid postings.")
         return cls(docs, lengths, postings)
-
-
-class Scan:
-    """Linear baseline over pretokenized docs; no query-to-document lookup cache."""
-
-    def __init__(self, products):
-        self.rows = {}
-        self.categories = {}
-        for p in products:
-            self.rows[p.id] = Counter(p.tokens())
-            self.categories[p.id] = category_key(p.category)
-        self.lengths = {i: sum(row.values()) for i, row in self.rows.items()}
-        self.avg = (sum(self.lengths.values()) / len(self.rows) if self.rows else 1.0) or 1.0
-        self.df = Counter(t for row in self.rows.values() for t in row)
-
-    def search(self, query, k=10, *, category=""):
-        terms = query_terms(query, k)
-        category = category_key(category)
-        idf = {t: weight(len(self.rows), self.df[t]) for t in terms}
-        matched = []
-        for doc, row in self.rows.items():
-            if category and self.categories[doc] != category:
-                continue
-            rank = 0.0
-            for t in terms:
-                if row[t]:
-                    rank += score(row[t], self.lengths[doc], self.avg, idf[t])
-            if rank:
-                matched.append((-rank, doc))
-        return [(doc, round(-rank, 9)) for rank, doc in nsmallest(k, matched)]

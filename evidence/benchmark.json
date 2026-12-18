@@ -1,31 +1,36 @@
 {
   "environment": {
-    "python": "3.12.16",
-    "os": "Linux",
-    "arch": "x86_64",
-    "cpu": "AMD EPYC 7763 64-Core Processor"
+    "python": "3.14.7",
+    "os": "Windows",
+    "arch": "AMD64",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
   },
   "experiment": "In-memory BM25 with pretokenized, full-document scan versus inverted postings; top K=10",
   "synthetic_seed": 37,
   "repeats": 3,
+  "k": 10,
+  "timing": "perf_counter_ns; warmup both methods, alternate execution order; p95 nearest-rank; no HTTP or disk in query timings",
   "runs": [
     {
       "documents": 1000,
       "identical_top10_results": 270,
+      "distinct_query_cases": 90,
+      "warmup_cases_per_method": 90,
       "snapshot_bytes": 439779,
-      "publish_ms": 37.259,
-      "reopen_ms": 23.654,
+      "publish_ms": 21.552,
+      "reopen_ms": 38.731,
       "queries": {
         "exact_model": {
           "index": {
             "n": 90,
-            "p50_ms": 0.01176,
-            "p95_ms": 0.13832
+            "p50_ms": 0.0049,
+            "p95_ms": 0.0138
           },
+          "scan_faster_trials": 0,
           "scan": {
             "n": 90,
-            "p50_ms": 0.29119,
-            "p95_ms": 0.87914
+            "p50_ms": 0.16795,
+            "p95_ms": 0.1946
           },
           "scan_documents_per_query": 1000,
           "index_postings_p50": 1.0,
@@ -34,13 +39,14 @@
         "broad_category": {
           "index": {
             "n": 90,
-            "p50_ms": 0.4473,
-            "p95_ms": 1.03004
+            "p50_ms": 0.18355,
+            "p95_ms": 0.2237
           },
+          "scan_faster_trials": 1,
           "scan": {
             "n": 90,
-            "p50_ms": 0.82974,
-            "p95_ms": 1.6806
+            "p50_ms": 0.3027,
+            "p95_ms": 0.3343
           },
           "scan_documents_per_query": 1000,
           "index_postings_p50": 408.5,
@@ -49,13 +55,14 @@
         "miss": {
           "index": {
             "n": 90,
-            "p50_ms": 0.00475,
-            "p95_ms": 0.01107
+            "p50_ms": 0.0026,
+            "p95_ms": 0.0064
           },
+          "scan_faster_trials": 0,
           "scan": {
             "n": 90,
-            "p50_ms": 0.24191,
-            "p95_ms": 0.54387
+            "p50_ms": 0.1604,
+            "p95_ms": 0.2136
           },
           "scan_documents_per_query": 1000,
           "index_postings_p50": 0.0,
@@ -66,20 +73,23 @@
     {
       "documents": 10000,
       "identical_top10_results": 270,
+      "distinct_query_cases": 90,
+      "warmup_cases_per_method": 90,
       "snapshot_bytes": 4272585,
-      "publish_ms": 331.106,
-      "reopen_ms": 287.001,
+      "publish_ms": 165.052,
+      "reopen_ms": 145.526,
       "queries": {
         "exact_model": {
           "index": {
             "n": 90,
-            "p50_ms": 0.02618,
-            "p95_ms": 0.11851
+            "p50_ms": 0.0132,
+            "p95_ms": 0.0331
           },
+          "scan_faster_trials": 0,
           "scan": {
             "n": 90,
-            "p50_ms": 3.39422,
-            "p95_ms": 5.54536
+            "p50_ms": 2.023,
+            "p95_ms": 2.6501
           },
           "scan_documents_per_query": 10000,
           "index_postings_p50": 1.0,
@@ -88,13 +98,14 @@
         "broad_category": {
           "index": {
             "n": 90,
-            "p50_ms": 4.52728,
-            "p95_ms": 7.13047
+            "p50_ms": 1.85525,
+            "p95_ms": 2.4399
           },
+          "scan_faster_trials": 0,
           "scan": {
             "n": 90,
-            "p50_ms": 9.84491,
-            "p95_ms": 14.88138
+            "p50_ms": 4.001,
+            "p95_ms": 5.146
           },
           "scan_documents_per_query": 10000,
           "index_postings_p50": 4106.5,
@@ -103,13 +114,14 @@
         "miss": {
           "index": {
             "n": 90,
-            "p50_ms": 0.01434,
-            "p95_ms": 0.04838
+            "p50_ms": 0.0075,
+            "p95_ms": 0.0237
           },
+          "scan_faster_trials": 0,
           "scan": {
             "n": 90,
-            "p50_ms": 3.19078,
-            "p95_ms": 5.30716
+            "p50_ms": 2.05205,
+            "p95_ms": 2.5954
           },
           "scan_documents_per_query": 10000,
           "index_postings_p50": 0.0,
@@ -120,20 +132,23 @@
     {
       "documents": 50000,
       "identical_top10_results": 270,
+      "distinct_query_cases": 90,
+      "warmup_cases_per_method": 90,
       "snapshot_bytes": 21302472,
-      "publish_ms": 1494.723,
-      "reopen_ms": 923.42,
+      "publish_ms": 1047.038,
+      "reopen_ms": 624.561,
       "queries": {
         "exact_model": {
           "index": {
             "n": 90,
-            "p50_ms": 0.04773,
-            "p95_ms": 0.08839
+            "p50_ms": 0.0342,
+            "p95_ms": 0.0412
           },
+          "scan_faster_trials": 0,
           "scan": {
             "n": 90,
-            "p50_ms": 18.71712,
-            "p95_ms": 32.23594
+            "p50_ms": 13.21415,
+            "p95_ms": 15.455
           },
           "scan_documents_per_query": 50000,
           "index_postings_p50": 1.0,
@@ -142,13 +157,14 @@
         "broad_category": {
           "index": {
             "n": 90,
-            "p50_ms": 30.35103,
-            "p95_ms": 47.32852
+            "p50_ms": 11.20045,
+            "p95_ms": 14.2709
           },
+          "scan_faster_trials": 0,
           "scan": {
             "n": 90,
-            "p50_ms": 64.37972,
-            "p95_ms": 105.09608
+            "p50_ms": 25.06805,
+            "p95_ms": 28.1759
           },
           "scan_documents_per_query": 50000,
           "index_postings_p50": 20300.0,
@@ -157,13 +173,14 @@
         "miss": {
           "index": {
             "n": 90,
-            "p50_ms": 0.03292,
-            "p95_ms": 0.04669
+            "p50_ms": 0.02455,
+            "p95_ms": 0.0352
           },
+          "scan_faster_trials": 0,
           "scan": {
             "n": 90,
-            "p50_ms": 18.13083,
-            "p95_ms": 35.41215
+            "p50_ms": 12.9481,
+            "p95_ms": 16.2582
           },
           "scan_documents_per_query": 50000,
           "index_postings_p50": 0.0,

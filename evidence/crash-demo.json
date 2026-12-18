@@ -1,0 +1,35 @@
+{
+  "status": "PASS",
+  "process_kill_trials": [
+    {
+      "barrier": "snapshot-partial",
+      "writer_exit_code": 1,
+      "visible": "old generation",
+      "visible_ids": [
+        "keep",
+        "old"
+      ],
+      "next_update_succeeded": true
+    },
+    {
+      "barrier": "pointer-staged",
+      "writer_exit_code": 1,
+      "visible": "old generation",
+      "visible_ids": [
+        "keep",
+        "old"
+      ],
+      "next_update_succeeded": true
+    },
+    {
+      "barrier": "published",
+      "writer_exit_code": 1,
+      "visible": "new generation",
+      "visible_ids": [
+        "keep",
+        "new"
+      ],
+      "next_update_succeeded": true
+    }
+  ]
+}
