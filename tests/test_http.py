@@ -51,3 +51,17 @@ class HttpTests(unittest.TestCase):
         self.store.build([])
         self.get("/api/search?k=99&q=lamp", 400)
         self.get("/CURRENT", 404)
+
+    def test_discovery_apis_share_generation_and_reject_bad_parameters(self):
+        self.store.build([Product("a", "Pine lamp", "lights"), Product("b", "Pine bag", "travel")])
+        cats = json.loads(self.get("/api/categories"))
+        suggestions = json.loads(self.get("/api/suggest?q=pi&k=3"))
+        result = json.loads(self.get("/api/search?q=pine&category=lights&explain=1"))
+        self.assertEqual(cats["generation"], suggestions["generation"])
+        self.assertEqual(cats["generation"], result["generation"])
+        self.assertEqual([x["name"] for x in cats["categories"]], ["lights", "travel"])
+        self.assertEqual(suggestions["suggestions"], [{"term": "pine", "documents": 2}])
+        self.assertEqual([x["id"] for x in result["hits"]], ["a"])
+        self.assertEqual(result["hits"][0]["explanation"][0]["document_frequency"], 2)
+        self.get("/api/search?q=pine&explain=yes", 400)
+        self.get("/api/suggest?q=pi&k=99", 400)

@@ -49,11 +49,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if len(self.path) > 4096:
             return self.data(414, {"error": "Request is too long."})
-        parts = urlsplit(self.path)
+        try:
+            parts = urlsplit(self.path)
+        except ValueError:
+            return self.data(400, {"error": "Malformed request URL."})
         if parts.path == "/":
             page = (Path(__file__).parent / "demo.html").read_bytes()
             return self.respond(200, page, "text/html; charset=utf-8")
-        if parts.path not in {"/api/search", "/healthz"}:
+        if parts.path not in {"/api/search", "/api/suggest", "/api/categories", "/healthz"}:
             return self.data(404, {"error": "Not found."})
         try:
             snapshot = self.reader.snapshot()
@@ -68,11 +71,25 @@ class Handler(BaseHTTPRequestHandler):
         }
         if parts.path == "/healthz":
             return self.data(200, info)
+        if parts.path == "/api/categories":
+            categories = [
+                {"name": name, "documents": count}
+                for name, count in sorted(snapshot.index.category_counts.items())
+            ]
+            return self.data(200, dict(**info, categories=categories))
         try:
             args = parse_qs(parts.query, keep_blank_values=True, max_num_fields=8)
             query = args.get("q", [""])[0]
+            if parts.path == "/api/suggest":
+                limit = int(args.get("k", ["8"])[0])
+                return self.data(200, dict(**info, suggestions=snapshot.index.suggest(query, limit)))
             limit = int(args.get("k", ["10"])[0])
-            result = snapshot.index.search(query, limit)
+            option = args.get("explain", ["0"])[0]
+            if option not in {"0", "1"}:
+                raise ValueError("Explain must be 0 or 1.")
+            result = snapshot.index.search(
+                query, limit, category=args.get("category", [""])[0], explain=option == "1"
+            )
         except ValueError as exc:
             return self.data(400, {"error": str(exc)})
         return self.data(200, dict(**info, **result))

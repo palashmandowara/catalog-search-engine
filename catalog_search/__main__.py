@@ -23,6 +23,11 @@ def main():
     query = commands.add_parser("query", help="Rank matches for a query.")
     query.add_argument("q")
     query.add_argument("-k", type=int, default=10)
+    query.add_argument("--category", default="", help="Filter to one category.")
+    query.add_argument("--explain", action="store_true", help="Show term contributions to each hit.")
+    suggest = commands.add_parser("suggest", help="Show terms starting with a prefix.")
+    suggest.add_argument("prefix")
+    suggest.add_argument("-k", type=int, default=8)
     commands.add_parser("status", help="Check the published generation and integrity.")
     web = commands.add_parser("serve", help="Open a loopback-only read demo.")
     web.add_argument("--port", type=int, default=8026)
@@ -49,7 +54,11 @@ def main():
             "documents": len(loaded.index.docs),
         }
         if args.action == "query":
-            info.update(loaded.index.search(args.q, args.k))
+            info.update(
+                loaded.index.search(args.q, args.k, category=args.category, explain=args.explain)
+            )
+        elif args.action == "suggest":
+            info.update(suggestions=loaded.index.suggest(args.prefix, args.k))
         else:
             info.update(terms=len(loaded.index.postings), snapshot_bytes=loaded.ref["bytes"])
         print(json.dumps(info, indent=2, ensure_ascii=True))

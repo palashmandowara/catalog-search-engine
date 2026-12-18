@@ -1,0 +1,21 @@
+{
+  "os": "Windows",
+  "python": "3.14.7",
+  "size": 50000,
+  "generator_seed": 37,
+  "categories": 8,
+  "matched_ranked_results": 192,
+  "same_query_unscoped_postings_p50": 18716.5,
+  "scoped_postings_p50": 2345.5,
+  "scoped_index": {
+    "n": 192,
+    "p50_ms": 1.82105,
+    "p95_ms": 2.3072
+  },
+  "pretokenized_full_catalog_scan": {
+    "n": 192,
+    "p50_ms": 11.6106,
+    "p95_ms": 13.4155
+  },
+  "scope": "In-process timings; seeded synthetic products, 64 cases repeated three times, top 10."
+}

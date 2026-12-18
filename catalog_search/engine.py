@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from heapq import nsmallest
@@ -17,6 +18,12 @@ KEY = re.compile(r"[A-Za-z0-9_.-]{1,64}\Z")
 
 def tokenize(value):
     return TERMS.findall(unicodedata.normalize("NFKC", value.casefold()))
+
+
+def category_key(value):
+    if not isinstance(value, str) or len(value) > 64:
+        raise ValueError("Category must be text of at most 64 characters.")
+    return unicodedata.normalize("NFKC", value.strip().casefold())
 
 
 def query_terms(query, k):
@@ -77,6 +84,13 @@ class Index:
         self.postings = postings
         self.avg = sum(lengths.values()) / len(docs) if docs else 1.0
         self.avg = self.avg or 1.0
+        self.lexicon = tuple(sorted(postings))
+        doc_categories = {doc: category_key(p.category) for doc, p in docs.items()}
+        self.category_counts = Counter(doc_categories.values())
+        self.category_postings = defaultdict(lambda: defaultdict(list))
+        for term, entries in postings.items():
+            for pair in entries:
+                self.category_postings[doc_categories[pair[0]]][term].append(pair)
 
     @classmethod
     def build(cls, products):
@@ -93,21 +107,61 @@ class Index:
                 postings[token].append((p.id, freq))
         return cls(docs, lengths, dict(postings))
 
-    def search(self, query, k=10):
+    def suggest(self, prefix, k=8):
+        if not isinstance(prefix, str) or len(prefix) > 64 or type(k) is not int or not 1 <= k <= 20:
+            raise ValueError("Use a prefix of at most 64 characters and a limit of 1 to 20.")
+        terms = tokenize(prefix)
+        if len(terms) != 1 or len(terms[0]) < 2:
+            return []
+        first = bisect_left(self.lexicon, terms[0])
+        suggestions = []
+        for i in range(first, min(first + k, len(self.lexicon))):
+            word = self.lexicon[i]
+            if not word.startswith(terms[0]):
+                break
+            suggestions.append({"term": word, "documents": len(self.postings[word])})
+        return suggestions
+
+    def search(self, query, k=10, *, category="", explain=False):
         terms = query_terms(query, k)
+        category = category_key(category)
+        view = self.category_postings.get(category, {}) if category else self.postings
         scores = defaultdict(float)
+        idfs = {}
         scanned = 0
         for t in terms:
-            postings = self.postings.get(t, ())
+            postings = view.get(t, ())
             scanned += len(postings)
-            idf = weight(len(self.docs), len(postings))
+            # Scores remain comparable to the unfiltered result; only candidates change.
+            idf = idfs[t] = weight(len(self.docs), len(self.postings.get(t, ())))
             for doc, tf in postings:
                 scores[doc] += score(tf, self.lengths[doc], self.avg, idf)
         top = nsmallest(k, scores, key=lambda d: (-scores[d], d))
+        hits = []
+        for doc in top:
+            product = self.docs[doc]
+            hit = dict(**product.row(), score=round(scores[doc], 9))
+            if explain:
+                frequencies = Counter(product.tokens())
+                hit["explanation"] = [
+                    {
+                        "term": t,
+                        "term_frequency": frequencies[t],
+                        "document_frequency": len(self.postings[t]),
+                        "idf": round(idfs[t], 9),
+                        "contribution": round(
+                            score(frequencies[t], self.lengths[doc], self.avg, idfs[t]), 9
+                        ),
+                    }
+                    for t in terms
+                    if frequencies[t]
+                ]
+            hits.append(hit)
         return {
-            "hits": [dict(**self.docs[d].row(), score=round(scores[d], 9)) for d in top],
+            "hits": hits,
             "candidates": len(scores),
             "postings_visited": scanned,
+            "category": category,
         }
 
     def wire(self):
@@ -141,16 +195,23 @@ class Scan:
     """Linear baseline over pretokenized docs; no query-to-document lookup cache."""
 
     def __init__(self, products):
-        self.rows = {p.id: Counter(p.tokens()) for p in products}
+        self.rows = {}
+        self.categories = {}
+        for p in products:
+            self.rows[p.id] = Counter(p.tokens())
+            self.categories[p.id] = category_key(p.category)
         self.lengths = {i: sum(row.values()) for i, row in self.rows.items()}
         self.avg = (sum(self.lengths.values()) / len(self.rows) if self.rows else 1.0) or 1.0
         self.df = Counter(t for row in self.rows.values() for t in row)
 
-    def search(self, query, k=10):
+    def search(self, query, k=10, *, category=""):
         terms = query_terms(query, k)
+        category = category_key(category)
         idf = {t: weight(len(self.rows), self.df[t]) for t in terms}
         matched = []
         for doc, row in self.rows.items():
+            if category and self.categories[doc] != category:
+                continue
             rank = 0.0
             for t in terms:
                 if row[t]:

@@ -35,6 +35,14 @@ def main():
                             page.get_by_role("button", name="Search", exact=True).click()
                             expect(page.get_by_role("heading", name="Pine lantern")).to_be_visible()
                             expect(page.get_by_role("status")).to_contain_text(old.ref["id"][:8])
+                            page.get_by_label("Category").select_option("outdoors")
+                            expect(page.get_by_role("heading", name="Pine lantern")).to_be_visible()
+                            page.get_by_text("Why this matched").click()
+                            expect(page.get_by_text("matching documents", exact=False)).to_be_visible()
+                            field.fill("lant")
+                            page.get_by_role("button", name="lantern", exact=True).click()
+                            expect(field).to_have_value("lantern")
+
                             new = store.apply(
                                 [
                                     {

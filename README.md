@@ -29,6 +29,18 @@ python -m catalog_search --dir .demo-catalog apply examples/update.jsonl
 
 Click Search again. **Amber Travel Lantern** replaces the old product and the generation changes. The API is `GET /api/search?q=lantern&k=5`; `GET /healthz` reports the loaded generation, number of documents, and whether a fallback was used.
 
+## Filters, suggestions, and score explanations
+
+- Choose a category to scan only its posting lists. Scores keep the same catalog-wide BM25 statistics, so a filter changes eligible products without changing the score for any surviving result.
+- Type a prefix of at least two characters for lexical suggestions. A binary search locates the first dictionary term and then reads at most K completions. The dictionary comes from the validated snapshot.
+- Expand **Why this matched** to see the query terms, their counts in this product and across the catalog, and their contribution to the result score.
+
+Use the query command with --category audio and --explain, or the suggest command with a prefix like headp. The read-only HTTP endpoints are /api/categories, /api/suggest?q=headp, and /api/search?q=wireless&category=audio&explain=1.
+
+The category lookup costs extra memory and rebuild time because it holds a second set of references to postings. It does not change the on-disk format. Queries still read a single immutable generation.
+
+A separate 50,000-product Windows experiment used 64 seeded category/term cases repeated three times. **All 192 ranked results matched the pretokenized full scan.** The median number of postings visited fell from **18,716.5** unfiltered to **2,345.5** when scoped to a single category. Filtered index p95 was **2.31 ms** versus **13.42 ms** for the scan on that local run. Run python -m scripts.bench_category to reproduce. Raw results are in evidence/category-benchmark.json. No production latency or throughput is claimed.
+
 ## Prove the failure behavior
 
 ```text
@@ -50,7 +62,7 @@ Optional browser checks: install Playwright in a virtual environment, run `pytho
 
 ## Verification results
 
-20 unit and HTTP integration tests passed on Linux. Playwright/Chromium passed the same visible search, update, and new-result flow at desktop (1365×860) and mobile (390×840) widths without restarting the server. See the evidence directory for test output, the crash rehearsal, and the benchmark report. The test browser is optional; Python alone runs the application.
+The original 20 tests passed on Linux. The upgraded 28-test suite passed on Windows, including category and generation checks. Playwright/Chromium passed the same visible search, update, and new-result flow at desktop (1365×860) and mobile (390×840) widths without restarting the server. See the evidence directory for test output, the crash rehearsal, and the benchmark report. The test browser is optional; Python alone runs the application.
 
 ## Measured evidence
 
@@ -66,6 +78,6 @@ The 50k snapshot was about **21.3 MB**, took **1.49 s** to publish, and **0.92 s
 
 ## What to explain
 
-Start with one model query. Show the one posting visited and the full scan checking every product. Then show a broad query, where the difference shrinks. Use the crash demo to explain why the pointer rename is the commit point and why a checksum detects corruption but does not make publication atomic. Explain what you would change if writes became frequent. Discuss process-crash testing rather than claiming verification against a power outage. POSIX directory synchronization is implemented; Windows-specific durability is not tested in the recorded run. Keep the index on trusted local storage; don't expose this demo server publicly.
+Start with one model query. Show the one posting visited and the full scan checking every product. Then show a broad query, where the difference shrinks. Use the crash demo to explain why the pointer rename is the commit point and why a checksum detects corruption but does not make publication atomic. Explain what you would change if writes became frequent. Discuss process-crash testing rather than claiming verification against a power outage. POSIX directory synchronization is implemented; Windows process-crash behavior was verified separately; power-loss durability was not tested on either platform. Keep the index on trusted local storage; don't expose this demo server publicly.
 
 References: [Stanford IR book: BM25](https://nlp.stanford.edu/IR-book/html/htmledition/okapi-bm25-a-non-binary-model-1.html) and [Python os.replace](https://docs.python.org/3/library/os.html#os.replace).

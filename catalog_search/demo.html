@@ -2,29 +2,66 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Catalog Search</title>
 <style>
 :root{font:16px system-ui,sans-serif;color:#152a25;background:#edf3ed}*{box-sizing:border-box}main{max-width:900px;margin:4rem auto;padding:0 1.2rem}header{border-bottom:1px solid #aac1af;padding-bottom:1.5rem;margin-bottom:1.5rem}.tag{font:700 .75rem ui-monospace;color:#37574b;letter-spacing:.17em}h1{font-size:clamp(2.7rem,7vw,4.6rem);line-height:1;letter-spacing:-.07em;margin:.55rem 0}p{line-height:1.5}label{display:block;font-weight:700;margin-bottom:.45rem}form>div{display:flex;gap:.5rem}input,button{font:inherit;padding:.65rem;border-radius:7px;border:1px solid #587467}input{flex:1;min-width:0}button{background:#174133;color:white;cursor:pointer;padding-inline:1rem}button:focus-visible,input:focus-visible{outline:3px solid #006c57;outline-offset:2px}#status{font: .85rem/1.6 ui-monospace;color:#385c4e;overflow-wrap:anywhere}article{padding:1rem 0;border-bottom:1px solid #c3d0c4}article h2{font-size:1.1rem;margin:0 0 .3rem}article p{margin:.25rem 0}.meta{font: .8rem ui-monospace;color:#3a574b}
+select{font:inherit;color:#152a25;background:#fff;border:1px solid #587467;border-radius:7px;padding:.65rem;max-width:100%}select:focus-visible,summary:focus-visible{outline:3px solid #006c57;outline-offset:2px}.filters{display:flex;flex-wrap:wrap;align-items:end;gap:.8rem;margin-top:1.05rem}.filters label{margin:0}.filters select{display:block;margin-top:.3rem}#suggestions{display:flex;flex-wrap:wrap;gap:.4rem;margin:.55rem 0 0;padding:0;list-style:none}#suggestions button{background:#e1ece1;color:#234836;padding:.25rem .55rem;font-size:.85rem}#suggestions button:hover{background:#cbe3d2}details{margin:.55rem 0 0;color:#294d3d}summary{cursor:pointer;width:fit-content;font-size:.9rem}details ul{font-size:.86rem;padding-inline-start:1.2rem}details li{margin-bottom:.25rem}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style></head><body><main>
 <header><div class="tag">LOCAL SEARCH ENGINE</div><h1>Catalog Search</h1><p>Rank products with a from-scratch inverted index. Each result set comes from one checked snapshot.</p></header>
-<form id="search"><label for="q">Search the catalog</label><div><input id="q" name="q" maxlength="256" value="wireless headphones" placeholder="Try a word or model number"><button type="submit">Search</button></div></form>
+<form id="search"><label for="q">Search the catalog</label><div><input id="q" name="q" maxlength="256" value="wireless headphones" placeholder="Try a word or model number" autocomplete="off"><button type="submit">Search</button></div><ul id="suggestions" aria-label="Term suggestions"></ul><div class="filters"><label for="category">Category<select id="category" name="category"><option value="">All categories</option></select></label></div></form>
 <p id="status" role="status">Search to inspect a snapshot.</p><section id="results" aria-label="Results"></section>
 </main><script>
-const form=document.querySelector("#search"), field=document.querySelector("#q"), status=document.querySelector("#status"), results=document.querySelector("#results");
-let serial=0;
-function element(tag,text,cls=""){const n=document.createElement(tag); n.textContent=text;n.className=cls;return n;}
-async function search(){
- const run=++serial; status.textContent="Searching…"; results.replaceChildren();
+const form=document.querySelector("#search"), field=document.querySelector("#q"), status=document.querySelector("#status"), results=document.querySelector("#results"), category=document.querySelector("#category"), suggestions=document.querySelector("#suggestions");
+let serial=0, suggestSerial=0, timer=0;
+function element(tag,text,cls=""){const n=document.createElement(tag);n.textContent=text;n.className=cls;return n;}
+function clearSuggestions(){clearTimeout(timer);++suggestSerial;suggestions.replaceChildren();}
+async function refreshCategories(){
  try{
-  const response=await fetch("/api/search?"+new URLSearchParams({q:field.value,k:"10"}));
+  const response=await fetch("/api/categories"); if(!response.ok)return;
+  const data=await response.json(), selected=category.value;
+  const options=data.categories.map(x=>new Option(x.name+" ("+x.documents.toLocaleString()+")",x.name));
+  category.replaceChildren(new Option("All categories",""),...options);
+  if(options.some(x=>x.value===selected))category.value=selected;
+ }catch{/* Search still works without loading the category list. */}
+}
+async function search(){
+ clearSuggestions();const run=++serial;status.textContent="Searching…";results.replaceChildren();
+ try{
+  const args=new URLSearchParams({q:field.value,k:"10",category:category.value,explain:"1"});
+  const response=await fetch("/api/search?"+args);
   const data=await response.json();if(run!==serial)return;
   if(!response.ok){status.textContent=data.error;return;}
   const recovery=data.recovered?"Recovered previous snapshot. ":"";
   status.textContent=recovery+data.candidates.toLocaleString()+" matches · "+data.postings_visited.toLocaleString()+" postings visited · "+data.documents.toLocaleString()+" products · snapshot "+data.generation.slice(0,8);
-  if(!data.hits.length)results.append(element("p","No matches. Try a simpler term or a model number."));
+  if(!data.hits.length)results.append(element("p","No matches. Try a simpler term or switch categories."));
   for(const hit of data.hits){
    const card=element("article","");
    card.append(element("h2",hit.title),element("p",hit.description),element("p",hit.category+" / "+hit.id+" / BM25 "+hit.score.toFixed(3),"meta"));
+   if(hit.explanation?.length){
+    const details=element("details",""), list=element("ul","");
+    for(const row of hit.explanation)list.append(element("li",row.term+": "+row.term_frequency+" in this product; "+row.document_frequency.toLocaleString()+" matching documents; +"+row.contribution.toFixed(3)+" score"));
+    details.append(element("summary","Why this matched"),list);card.append(details);
+   }
    results.append(card);
   }
+  void refreshCategories();
  }catch{if(run===serial)status.textContent="Couldn’t reach the search engine. Try again.";}
 }
-form.addEventListener("submit",e=>{e.preventDefault();search();});search();
+field.addEventListener("input",()=>{
+ clearSuggestions();const stamp=suggestSerial;const input=field.value;
+ const tail=input.match(/[\p{L}\p{N}]+$/u)?.[0]||"";
+ if(tail.length<2||tail.length>64)return;
+ timer=setTimeout(async()=>{
+  try{
+   const response=await fetch("/api/suggest?"+new URLSearchParams({q:tail}));
+   const data=await response.json();if(stamp!==suggestSerial||!response.ok)return;
+   for(const row of data.suggestions){
+    if(row.term===tail.toLowerCase())continue;
+    const li=element("li",""), button=element("button",row.term);button.type="button";
+    button.addEventListener("click",()=>{field.value=input.slice(0,-tail.length)+row.term;field.focus();void search();});
+    li.append(button);suggestions.append(li);
+   }
+  }catch{/* Suggestions are optional. */}
+ },150);
+});
+field.addEventListener("keydown",e=>{if(e.key==="Escape")clearSuggestions();});
+category.addEventListener("change",()=>void search());
+form.addEventListener("submit",e=>{e.preventDefault();void search();});void search();
 </script></body></html>
